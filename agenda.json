@@ -1,0 +1,101 @@
+[
+  {
+    "id": "9",
+    "name": "Ordenar la casa",
+    "duracion_min": 45,
+    "categoria": "Doméstico",
+    "estado": "pendiente",
+    "hora_inicio": "10:00",
+    "hora_fin": "10:45",
+    "phase": "mañana",
+    "notas": "Pendiente reprogramada de ayer con tranquilidad."
+  },
+  {
+    "id": "10",
+    "name": "Barrer y trapear",
+    "duracion_min": 40,
+    "categoria": "Doméstico",
+    "estado": "pendiente",
+    "hora_inicio": "10:45",
+    "hora_fin": "11:25",
+    "phase": "mañana",
+    "notas": "Pisos limpios tras despejar espacios."
+  },
+  {
+    "id": "dom_pausa",
+    "name": "Pausa dominical / Aseo personal",
+    "duracion_min": 65,
+    "categoria": "Personal",
+    "estado": "pendiente",
+    "hora_inicio": "11:25",
+    "hora_fin": "12:30",
+    "phase": "mañana",
+    "notas": "Descanso matutino, ducha y alistarse."
+  },
+  {
+    "id": "dom_almuerzo",
+    "name": "Almuerzo dominical",
+    "duracion_min": 60,
+    "categoria": "Familiar",
+    "estado": "pendiente",
+    "hora_inicio": "12:30",
+    "hora_fin": "13:30",
+    "phase": "familiar",
+    "notas": "Pausa para almuerzo familiar tranquilo."
+  },
+  {
+    "id": "22",
+    "name": "Mejorar Mathkart",
+    "duracion_min": 60,
+    "categoria": "Dev",
+    "estado": "pendiente",
+    "hora_inicio": "14:00",
+    "hora_fin": "15:00",
+    "phase": "familiar",
+    "notas": "Desarrollo de features y mejoras de código."
+  },
+  {
+    "id": "20",
+    "name": "Crear exámenes de 3 clases",
+    "duracion_min": 10,
+    "categoria": "Académico",
+    "estado": "pendiente",
+    "hora_inicio": "15:00",
+    "hora_fin": "15:10",
+    "phase": "familiar",
+    "notas": "Redacción de evaluaciones para las 3 clases."
+  },
+  {
+    "id": "21",
+    "name": "Revisar exámenes",
+    "duracion_min": 10,
+    "categoria": "Académico",
+    "estado": "pendiente",
+    "hora_inicio": "15:10",
+    "hora_fin": "15:20",
+    "phase": "familiar",
+    "notas": "Control de calidad y revisión de preguntas."
+  },
+  {
+    "id": "23",
+    "name": "Marcar pizarras para video",
+    "duracion_min": 20,
+    "categoria": "Multimedia",
+    "estado": "pendiente",
+    "hora_inicio": "15:20",
+    "hora_fin": "15:40",
+    "phase": "familiar",
+    "notas": "Dejar listas las pizarras estructuradas para las grabaciones del lunes."
+  },
+  {
+    "id": "24",
+    "name": "Solucionario de 3 clases (Bloque 1: Clase 1)",
+    "duracion_min": 45,
+    "categoria": "Académico",
+    "estado": "pendiente",
+    "hora_inicio": "15:40",
+    "hora_fin": "16:25",
+    "phase": "familiar",
+    "notas": "Cierre enfocado de clase 1."
+  }
+]

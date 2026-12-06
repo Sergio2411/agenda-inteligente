@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Agenda Inteligente</title>
+  <meta name="theme-color" id="meta-theme-color" content="#0B1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.json">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('agenda_theme_mode') || 'dark';
+      document.documentElement.classList.toggle('dark', savedTheme !== 'light');
+    })();
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'system-ui', 'sans-serif'],
+            mono: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="min-h-screen font-sans flex flex-col antialiased selection:bg-sky-500 selection:text-white relative overflow-x-hidden">
+
+  <!-- AUTH SCREEN (Multi-user Login / Register) -->
+  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-3xl shadow-md">
+          📅
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight" style="color: var(--text-primary);">
+          Agenda <span class="text-sky-500">Inteligente</span>
+        </h1>
+        <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+          Inicia sesión para sincronizar tu agenda privada en la nube en cualquier dispositivo.
+        </p>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl border" style="background-color: var(--bg-card-subtle); border-color: var(--border-card);">
+        <button id="auth-tab-login" type="button" onclick="window.switchAuthMode('login')" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-sky-500 text-white cursor-pointer transition-colors">
+          Iniciar sesión
+        </button>
+        <button id="auth-tab-register" type="button" onclick="window.switchAuthMode('register')" class="py-2 rounded-lg text-xs sm:text-sm font-bold cursor-pointer transition-colors" style="color: var(--text-secondary);">
+          Crear cuenta
+        </button>
+      </div>
+
+      <div id="auth-error" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium"></div>
+
+      <form onsubmit="window.handleAuthSubmit(event)" class="space-y-3.5">
+        <div id="auth-name-wrapper" class="hidden">
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-secondary);">Tu nombre</label>
+          <input id="auth-name" type="text" placeholder="Ej: Sergio" class="w-full rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-sky-500" style="background-color: var(--bg-card-subtle); border-color: var(--border-card); color: var(--text-primary);">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-secondary);">Correo electrónico</label>
+          <input id="auth-email" type="email" required placeholder="tu@correo.com" class="w-full rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-sky-500" style="background-color: var(--bg-card-subtle); border-color: var(--border-card); color: var(--text-primary);">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-secondary);">Contraseña</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-sky-500" style="background-color: var(--bg-card-subtle); border-color: var(--border-card); color: var(--text-primary);">
+        </div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-sm cursor-pointer transition-colors">
+          Iniciar sesión
+        </button>
+      </form>
+
+      <div class="flex justify-end">
+        <button id="auth-forgot-btn" type="button" onclick="window.handleForgotPassword()" class="text-xs font-semibold text-sky-500 hover:underline cursor-pointer">
+          ¿Olvidaste tu contraseña?
+        </button>
+      </div>
+
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t" style="border-color: var(--border-card);"></div>
+        <span class="flex-shrink mx-3 text-xs font-medium" style="color: var(--text-secondary);">o continúa con</span>
+        <div class="flex-grow border-t" style="border-color: var(--border-card);"></div>
+      </div>
+
+      <button id="auth-google-btn" type="button" onclick="window.handleGoogleLogin()" class="w-full py-2.5 px-4 rounded-xl surface-card flex items-center justify-center gap-2.5 text-sm font-bold hover:opacity-85 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span style="color: var(--text-primary);">Continuar con Google</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- FIXED / STICKY TOP STACK: Header + Action Bar + Next Task + Day of Week -->
+    <div class="sticky top-0 z-40 w-full backdrop-blur-md border-b" style="background-color: var(--bg-header); border-color: var(--border-card);">
+      <!-- 1. TOP BAR: Agenda Title (left) + Cloud Icon & User Avatar (right) -->
+      <header class="px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between gap-3 border-b" style="border-color: var(--border-card);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white font-bold text-base sm:text-lg flex-shrink-0 shadow-sm">
+            📅
+          </div>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight leading-none truncate" style="color: var(--text-primary);">
+            Agenda <span id="header-user-name" class="text-sky-500">Personal</span>
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span id="cloud-badge" title="Nube sincronizada" class="p-2 rounded-xl surface-card flex items-center justify-center gap-1 text-emerald-500 flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+            </svg>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          </span>
+          <button id="user-avatar-btn" onclick="window.handleLogout()" title="Cerrar sesión" class="p-1.5 rounded-xl surface-card flex items-center justify-center cursor-pointer hover:opacity-80"></button>
+        </div>
+      </header>
+
+      <!-- 2. SECONDARY ACTION BAR: Controls & Brain AI Icon -->
+      <nav class="px-4 sm:px-6 lg:px-10 py-2 flex items-center justify-between gap-2 border-b" style="border-color: var(--border-card);">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button id="theme-toggle-btn" onclick="window.toggleTheme()" title="Cambiar Modo Claro / Oscuro" class="p-2 rounded-xl surface-card text-sm flex items-center justify-center cursor-pointer hover:opacity-80">
+            <span id="theme-icon">☀️</span>
+          </button>
+          <button onclick="window.openAiModal()" title="Asistente IA" class="p-1.5 px-2 rounded-xl surface-card ia-btn-glow flex items-center justify-center cursor-pointer active:scale-95">
+            <span aria-label="IA" class="ia-badge px-2 py-1 rounded-lg text-xs">IA</span>
+          </button>
+          <button onclick="window.openLogsModal()" title="Logs de IA" class="p-2 rounded-xl surface-card text-sm flex items-center justify-center cursor-pointer hover:opacity-80">
+            <span>📋</span>
+          </button>
+          <button onclick="window.openSettingsModal()" title="Ajustes" class="p-2 rounded-xl surface-card text-sm flex items-center justify-center cursor-pointer hover:opacity-80">
+            <span>⚙️</span>
+          </button>
+          <button id="sound-btn" onclick="window.toggleSound()" title="Sonidos" class="p-2 rounded-xl surface-card text-sm flex items-center justify-center cursor-pointer hover:opacity-80">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button onclick="window.openProgressModal()" title="Progreso de hoy" class="px-2.5 py-2 rounded-xl surface-card text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:opacity-80" style="color: var(--text-primary);">
+            <span>📊</span>
+            <span id="btn-progress-sub" class="tabular-nums">0%</span>
+          </button>
+          <button onclick="window.openOtherDaysModal()" title="Otros días" class="p-2 rounded-xl surface-card text-sm flex items-center justify-center cursor-pointer hover:opacity-80">
+            <span>📅</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <!-- View Mode Toggle: Día / Semana -->
+          <div class="inline-flex items-center p-0.5 rounded-xl surface-card">
+            <button id="view-btn-day" type="button" onclick="window.setViewMode('day')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer transition-colors">
+              Día
+            </button>
+            <button id="view-btn-week" type="button" onclick="window.setViewMode('week')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors" style="color: var(--text-secondary);">
+              Semana
+            </button>
+          </div>
+
+          <button onclick="window.openAddTaskModal()" title="Nueva Tarea" class="px-3 sm:px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm cursor-pointer flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+            <span class="hidden sm:inline">Nueva</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 3. STICKY HERO FOCUS CARD: SIGUIENTE ACTIVIDAD -->
+      <div class="px-4 sm:px-6 lg:px-10 py-2.5 border-b" style="border-color: var(--border-card);">
+        <section id="hero-focus-card" class="hero-ocean-card rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-white relative overflow-hidden">
+          <div class="flex items-center justify-between gap-3 w-full">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                <span id="hero-focus-label">SIGUIENTE ACTIVIDAD</span>
+              </div>
+              <h2 id="current-task-name" class="text-base sm:text-2xl font-extrabold tracking-tight leading-snug truncate">Cargando...</h2>
+              <p id="current-task-meta" class="text-xs sm:text-sm text-sky-100 font-medium truncate">Preparando tu enfoque...</p>
+            </div>
+            <button id="hero-complete-btn" onclick="window.completeCurrentTask()" class="hidden px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-white text-sky-700 hover:bg-sky-50 font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer active:scale-95 transition-transform">
+              <span class="hidden sm:inline">Marcar listo</span>
+              <span>✓</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. STICKY DAY / WEEK BAR -->
+      <div id="sticky-day-bar" class="px-4 sm:px-6 lg:px-10 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="sticky-week-nav" class="hidden items-center gap-1">
+            <button type="button" onclick="window.prevWeek()" title="Semana anterior" class="px-2 py-1 rounded-lg surface-card text-xs font-bold cursor-pointer hover:opacity-80" style="color: var(--text-secondary);">&larr;</button>
+            <button type="button" onclick="window.nextWeek()" title="Semana siguiente" class="px-2 py-1 rounded-lg surface-card text-xs font-bold cursor-pointer hover:opacity-80" style="color: var(--text-secondary);">&rarr;</button>
+          </div>
+          <span id="sticky-day-name" class="text-base sm:text-lg font-extrabold capitalize tracking-tight" style="color: var(--text-primary);">Hoy</span>
+          <span id="sticky-day-date" class="text-xs sm:text-sm font-medium truncate" style="color: var(--text-secondary);"></span>
+          <span id="sticky-today-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-500">Hoy</span>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span id="sticky-day-counts" class="text-xs font-semibold tabular-nums" style="color: var(--text-secondary);">0 de 0</span>
+          <button type="button" onclick="window.openDuplicateDayModal()" title="Duplicar eventos de este día a otra fecha" class="px-2.5 py-1 rounded-lg surface-card text-[11px] font-bold cursor-pointer hover:opacity-80 flex items-center gap-1" style="color: var(--text-secondary);">
+            <span>📋</span>
+            <span class="hidden sm:inline">Duplicar</span>
+          </button>
+          <button id="sticky-go-today-btn" onclick="window.goToToday()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs font-extrabold cursor-pointer shadow-lg shadow-amber-500/40 ring-2 ring-amber-300/70 animate-pulse">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-950 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-slate-950"></span>
+            </span>
+            <span>Volver a hoy</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN WORKSPACE: 24-HOUR CHRONOLOGICAL TIMELINE (DAY & WEEK) -->
+    <main class="flex-1 w-full px-4 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-4">
+      <div id="rollover-banner-container"></div>
+      <!-- Search & Category Filter Bar (Day View) -->
+      <div id="timeline-filter-bar" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs opacity-60">🔍</span>
+          <input id="timeline-search-input" type="search" placeholder="Buscar evento o nota..." oninput="window.setTimelineFilter()"
+                 class="w-full rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm border focus:outline-none focus:border-sky-500"
+                 style="background-color: var(--bg-card); border-color: var(--border-card); color: var(--text-primary);">
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="timeline-category-filter" onchange="window.setTimelineFilter()"
+                  class="flex-1 sm:flex-none rounded-xl px-3 py-2 text-xs sm:text-sm border focus:outline-none focus:border-sky-500 font-medium"
+                  style="background-color: var(--bg-card); border-color: var(--border-card); color: var(--text-primary);">
+            <option value="">Todas las categorías</option>
+            <option value="Académico">📝 Académico</option>
+            <option value="Familiar">🍲 Familiar</option>
+            <option value="Personal">✨ Personal</option>
+            <option value="Hogar">🏡 Hogar</option>
+            <option value="Doméstico">🧹 Doméstico</option>
+            <option value="Dev">⚡ Dev</option>
+            <option value="Sistema / PC">💻 Sistema / PC</option>
+            <option value="Multimedia">🎬 Multimedia</option>
+            <option value="Salud">🩺 Salud</option>
+            <option value="Traslado">🚶 Traslado</option>
+            <option value="Docencia / Fija">🔒 Docencia / Fija</option>
+          </select>
+          <button id="timeline-clear-filter-btn" type="button" onclick="window.clearTimelineFilter()" class="hidden px-3 py-2 rounded-xl surface-card text-xs font-bold text-rose-400 hover:bg-rose-500/10 cursor-pointer">
+            Limpiar
+          </button>
+        </div>
+      </div>
+      <section id="daily-timeline-container" class="flex flex-col gap-2 w-full"></section>
+      <section id="weekly-timeline-container" class="hidden w-full"></section>
+    </main>
+
+  </div>
+
+  <!-- MODAL: TAREAS DE HOY -->
+  <div id="today-tasks-modal" class="fixed inset-0 z-50 bg-black/75 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-card rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-card);">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold" style="color: var(--text-primary);">📋 Tareas de hoy</h3>
+          <p id="tasks-count-label" class="text-xs mt-0.5" style="color: var(--text-secondary);"></p>
+        </div>
+        <button onclick="window.closeTodayTasksModal()" class="p-2 rounded-xl hover:opacity-75 text-2xl leading-none cursor-pointer" style="color: var(--text-secondary);">&times;</button>
+      </div>
+      <div id="tasks-container" class="flex-1 overflow-y-auto space-y-3 pr-1 custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROGRESO DEL DÍA -->
+  <div id="progress-modal" class="fixed inset-0 z-50 bg-black/75 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 space-y-6">
+      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-card);">
+        <h3 class="text-lg sm:text-xl font-bold" style="color: var(--text-primary);">📊 Progreso de hoy</h3>
+        <button onclick="window.closeProgressModal()" class="p-2 rounded-xl hover:opacity-75 text-2xl leading-none cursor-pointer" style="color: var(--text-secondary);">&times;</button>
+      </div>
+      <div class="flex flex-col items-center text-center space-y-4 py-2">
+        <div class="relative w-32 h-32 flex items-center justify-center">
+          <svg class="w-32 h-32 -rotate-90" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="4"></circle>
+            <circle id="progress-ring-circle" cx="22" cy="22" r="18" fill="none" stroke="var(--ring-fill)" stroke-width="4" stroke-dasharray="113.1" stroke-dashoffset="113.1" stroke-linecap="round"></circle>
+          </svg>
+          <span id="progress-badge" class="absolute text-2xl font-extrabold tabular-nums" style="color: var(--text-primary);">0%</span>
+        </div>
+        <div class="space-y-1">
+          <div id="progress-stats" class="text-base sm:text-lg font-bold tabular-nums" style="color: var(--text-primary);">0 de 0</div>
+          <span id="day-routine-badge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-xs bg-sky-500/15 text-sky-500 font-semibold">🔒 Día de Docencia</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: OTROS DÍAS -->
+  <div id="other-days-modal" class="fixed inset-0 z-50 bg-black/75 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-card rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-card);">
+        <h3 class="text-lg sm:text-xl font-bold" style="color: var(--text-primary);">📅 Otros días</h3>
+        <button onclick="window.closeOtherDaysModal()" class="p-2 rounded-xl hover:opacity-75 text-2xl leading-none cursor-pointer" style="color: var(--text-secondary);">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <div class="flex items-center gap-2">
+            <button onclick="window.prevWeek()" class="p-1.5 rounded-lg surface-card font-bold cursor-pointer" style="color: var(--text-secondary);">&larr;</button>
+            <span id="calendar-month-label" class="font-bold capitalize text-sm sm:text-base" style="color: var(--text-primary);">Noviembre 2026</span>
+            <button onclick="window.nextWeek()" class="p-1.5 rounded-lg surface-card font-bold cursor-pointer" style="color: var(--text-secondary);">&rarr;</button>
+          </div>
+          <button onclick="window.goToToday()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 text-sky-500 font-semibold text-xs cursor-pointer">
+            Hoy
+          </button>
+        </div>
+        <div id="date-strip-container" class="grid grid-cols-7 gap-1.5 text-center"></div>
+      </div>
+      <div id="other-days-tasks-container" class="flex-1 overflow-y-auto space-y-3 pr-1 custom-scroll border-t pt-3" style="border-color: var(--border-card);"></div>
+    </div>
+  </div>
+
+  <!-- AI Assistant Modal -->
+  <div id="ai-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 flex flex-col max-h-[90vh] relative overflow-hidden ring-1 ring-white/10">
+      <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08] flex-shrink-0 relative z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl ia-badge text-sm font-black">
+            IA
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Asistente IA de Agenda</h3>
+            <span class="text-xs text-indigo-400 font-mono" id="ai-active-model">⚡ gemini-3.1-flash-lite</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.openLogsModal()" title="Ver historial de pensamiento y logs" class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-slate-300 hover:text-white flex items-center gap-1.5 transition-all border border-white/[0.08] active:scale-95">
+            <span>📋</span>
+            <span class="hidden sm:inline">Logs</span>
+          </button>
+          <button onclick="window.closeAiModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold">&times;</button>
+        </div>
+      </div>
+
+      <div id="ai-apikey-banner" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs sm:text-sm text-amber-300 space-y-2 flex-shrink-0 relative z-10">
+        <div class="font-bold flex items-center gap-2">
+          <span>🔑</span>
+          <span>Falta configurar tu Google Gemini API Key</span>
+        </div>
+        <p class="text-xs text-amber-200/80">
+          Para usar la IA gratuita, ingresa tu API Key en la pestaña ⚙️ Ajustes.
+        </p>
+        <button onclick="window.closeAiModal(); window.openSettingsModal();" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all shadow-sm">
+          Configurar API Key ahora
+        </button>
+      </div>
+
+      <div id="ai-chat-log" class="flex-1 overflow-y-auto space-y-3 p-1 custom-scroll text-xs sm:text-sm min-h-[160px] max-h-[45vh] relative z-10">
+        <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-slate-300 space-y-1.5 backdrop-blur-md">
+          <div class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-[#39FF14]">
+            <span class="ia-badge px-1.5 py-0.5 rounded-md text-[10px]">IA</span> Listo para ayudarte
+          </div>
+          <p class="leading-relaxed">Dime qué deseas hacer con tu agenda de hoy en lenguaje natural. Por ejemplo:</p>
+          <ul class="text-xs text-slate-400 space-y-1 list-disc list-inside">
+            <li>"Agrega una reunión de 45 min a las 16:00"</li>
+            <li>"Mueve lavar los platos a las 15:00"</li>
+            <li>"Elimina la tarea de revisar exámenes"</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll flex-shrink-0 relative z-10">
+        <button onclick="window.useAiSuggestion('Agrega ')" class="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-indigo-500/15 text-xs text-slate-300 hover:text-indigo-200 whitespace-nowrap border border-white/[0.08] transition-all">
+          + Agregar tarea
+        </button>
+        <button onclick="window.useAiSuggestion('Reprograma las tareas de hoy')" class="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-indigo-500/15 text-xs text-slate-300 hover:text-indigo-200 whitespace-nowrap border border-white/[0.08] transition-all">
+          🔄 Reprogramar hoy
+        </button>
+        <button onclick="window.reschedulePendingTasksWithAi()" class="px-3 py-1.5 rounded-xl bg-[#071409] hover:bg-[#0d2411] text-xs text-[#39FF14] whitespace-nowrap border border-[#39FF14]/60 font-bold flex items-center gap-1.5 transition-all ia-btn-glow">
+          <span class="ia-badge px-1.5 py-0.5 rounded text-[10px]">IA</span> Traer pendientes de ayer
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-white/[0.08] flex gap-2 flex-shrink-0 relative z-10">
+        <input id="ai-prompt-input" type="text" autocomplete="off" autocorrect="off" spellcheck="true" name="ai_prompt_query" data-lpignore="true" placeholder="Ej: Agrega estudiar 40 min a las 17:00"
+               class="flex-1 bg-[#070912] border border-white/[0.12] rounded-2xl px-4 py-3 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all"
+               onkeydown="if(event.key==='Enter') window.sendAiInstruction()">
+        <button id="ai-send-btn" onclick="window.sendAiInstruction()" class="px-4 py-3 rounded-2xl bg-[#071409] hover:bg-[#0d2411] text-[#39FF14] font-black text-xs sm:text-sm border-2 border-[#39FF14] ia-btn-glow transition-all flex items-center gap-2 active:scale-95 flex-shrink-0">
+          <span class="ia-badge px-1.5 py-0.5 rounded text-[10px]">IA</span>
+          <span>Enviar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Account Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 relative overflow-hidden ring-1 ring-white/10 max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">⚙️</span>
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Ajustes &amp; Cuenta</h3>
+        </div>
+        <button onclick="window.closeSettingsModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs sm:text-sm text-slate-300">
+        <!-- User Account -->
+        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-bold text-white text-xs">Cuenta conectada</div>
+            <div id="settings-user-email" class="text-xs text-sky-400 truncate mt-0.5">--</div>
+          </div>
+          <button onclick="window.handleLogout()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold hover:bg-rose-500/25 cursor-pointer flex-shrink-0">
+            Cerrar sesión
+          </button>
+        </div>
+
+        <!-- API Key Input Section -->
+        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-white flex items-center gap-2">
+              <span>🔑</span> Google Gemini API Key
+            </label>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-indigo-400 hover:underline font-semibold">
+              Obtener gratis &rarr;
+            </a>
+          </div>
+          <div class="relative">
+            <input id="gemini-api-key-input" type="text" autocomplete="off" name="gemini_api_key_nofill" data-lpignore="true" placeholder="AIzaSy..."
+                   class="masked-secret w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500 pr-16 font-mono">
+            <button onclick="window.toggleKeyVisibility()" class="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-white font-bold">
+              Ver
+            </button>
+          </div>
+          <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+            <span>🔒</span> Guardado en tu navegador (localStorage).
+          </p>
+          <button onclick="window.saveApiKey()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-xs sm:text-sm transition-all">
+            Guardar API Key
+          </button>
+        </div>
+
+        <!-- AI Model Selection -->
+        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-white flex items-center gap-2">
+              <span class="ia-badge px-1.5 py-0.5 rounded text-[10px]">IA</span> Motor IA (Google Gemini)
+            </label>
+            <span class="text-xs text-indigo-400 font-mono font-bold" id="current-model-badge">gemini-3.1-flash-lite</span>
+          </div>
+          <select id="gemini-model-select" onchange="window.savePreferredModel()"
+                  class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+            <option value="gemini-3.1-flash-lite">💨 Gemini 3.1 Flash Lite (Ultraligero &bull; Baja latencia)</option>
+            <option value="gemini-2.5-flash-lite">⚡ Gemini 2.5 Flash Lite</option>
+            <option value="gemini-2.5-flash">⚡ Gemini 2.5 Flash</option>
+          </select>
+        </div>
+
+        <!-- Optional Teaching Routine -->
+        <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-white flex items-center gap-2">
+              <span>📚</span> Bloque fijo de docencia
+            </div>
+            <p class="text-slate-400 text-xs mt-0.5">Lun/Mié/Vie 18:30–20:30 y Mar/Jue 18:30–19:30</p>
+          </div>
+          <input id="teaching-routine-toggle" type="checkbox" onchange="window.saveTeachingRoutineSetting()" class="w-5 h-5 accent-sky-500 cursor-pointer">
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="window.closeSettingsModal()" class="w-full py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-white font-bold text-xs sm:text-sm border border-white/[0.08] transition-all">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div id="add-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 relative overflow-hidden ring-1 ring-white/10">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg">➕</div>
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Añadir Nueva Tarea</h3>
+        </div>
+        <button onclick="window.closeAddTaskModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs sm:text-sm">
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Nombre de la tarea</label>
+          <input id="new-task-name" type="text" placeholder="Ej: Llamada de seguimiento" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') window.saveNewTask()">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Hora inicio</label>
+            <input id="new-task-start" type="time" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-mono" oninput="window.updateAddTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveNewTask()">
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Duración (min)</label>
+            <input id="new-task-dur" type="number" value="30" min="1" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-mono" oninput="window.updateAddTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveNewTask()">
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Bloque del Día</label>
+            <select id="new-task-phase" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+              <option value="mañana">🌅 Mañana</option>
+              <option value="familiar">❤️ Tarde / Familiar</option>
+              <option value="noche">🌙 Noche</option>
+            </select>
+          </div>
+        </div>
+        <div id="new-task-interval-preview" class="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-xs font-mono text-indigo-300 font-bold flex items-center gap-2">
+          <span>⏱️</span>
+          <span id="interval-preview-text">Intervalo: calculando...</span>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Repetición</label>
+          <select id="new-task-recurrence" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+            <option value="none">Solo este día</option>
+            <option value="daily">Todos los días</option>
+            <option value="weekdays">Lunes a Viernes</option>
+            <option value="weekly">Cada semana (este día)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Notas adicionales</label>
+          <input id="new-task-note" type="text" placeholder="Opcional: detalles, links, recordatorios" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') window.saveNewTask()">
+        </div>
+      </div>
+
+      <div class="pt-3 flex gap-2.5">
+        <button onclick="window.closeAddTaskModal()" class="flex-1 py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08]">
+          Cancelar
+        </button>
+        <button onclick="window.saveNewTask()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/35 active:scale-95">
+          Guardar Tarea
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Event Modal (Choice: Manual vs IA) -->
+  <div id="edit-event-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 relative overflow-hidden ring-1 ring-white/10 max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-base flex-shrink-0">✏️</div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Modificar Evento</h3>
+            <p id="edit-event-subtitle" class="text-xs text-slate-400 truncate">--</p>
+          </div>
+        </div>
+        <button onclick="window.closeEditEventModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold flex-shrink-0">&times;</button>
+      </div>
+
+      <!-- Step 1: Choose Manual or IA -->
+      <div id="edit-choice-view" class="space-y-3">
+        <p class="text-xs sm:text-sm text-slate-300">Elige cómo deseas modificar este evento:</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="window.selectEditMode('manual')" class="p-4 rounded-2xl bg-white/[0.04] hover:bg-sky-500/15 border border-white/[0.1] hover:border-sky-500/50 text-left space-y-2 transition-all cursor-pointer active:scale-[0.98] group">
+            <div class="flex items-center justify-between">
+              <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-lg">✍️</span>
+              <span class="text-xs font-bold text-sky-400 opacity-75 group-hover:opacity-100">&rarr;</span>
+            </div>
+            <div class="text-sm sm:text-base font-extrabold text-white">Modificación Manual</div>
+            <p class="text-xs text-slate-400 leading-relaxed">Edita nombre, hora, duración, categoría y notas directamente.</p>
+          </button>
+
+          <button type="button" onclick="window.selectEditMode('ai')" class="p-4 rounded-2xl bg-[#071409] hover:bg-[#0d2411] border-2 border-[#39FF14]/70 text-left space-y-2 transition-all cursor-pointer active:scale-[0.98] ia-btn-glow group">
+            <div class="flex items-center justify-between">
+              <span class="ia-badge px-2.5 py-1.5 rounded-xl text-sm">IA</span>
+              <span class="text-xs font-black text-[#39FF14] opacity-80 group-hover:opacity-100">&rarr;</span>
+            </div>
+            <div class="text-sm sm:text-base font-extrabold text-[#39FF14]">Modificar con IA</div>
+            <p class="text-xs text-emerald-200/80 leading-relaxed">Dile a la IA qué cambiar (horario, duración, mover sin choques).</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2A: Manual Edit Form -->
+      <div id="edit-manual-view" class="hidden space-y-3.5 text-xs sm:text-sm">
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Nombre del evento</label>
+          <input id="edit-task-name" type="text" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter') window.saveManualTaskEdit()">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Hora inicio</label>
+            <input id="edit-task-start" type="time" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-mono" oninput="window.updateEditTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveManualTaskEdit()">
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Duración (min)</label>
+            <input id="edit-task-dur" type="number" min="1" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-mono" oninput="window.updateEditTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveManualTaskEdit()">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Categoría</label>
+            <select id="edit-task-category" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
+              <option value="General">📌 General</option>
+              <option value="Académico">📝 Académico</option>
+              <option value="Familiar">🍲 Familiar</option>
+              <option value="Personal">✨ Personal</option>
+              <option value="Hogar">🏡 Hogar</option>
+              <option value="Doméstico">🧹 Doméstico</option>
+              <option value="Dev">⚡ Dev</option>
+              <option value="Sistema / PC">💻 Sistema / PC</option>
+              <option value="Multimedia">🎬 Multimedia</option>
+              <option value="Salud">🩺 Salud</option>
+              <option value="Salud / Personal">❤️ Salud / Personal</option>
+              <option value="Traslado">🚶 Traslado</option>
+              <option value="Pareja ❤️">💖 Pareja ❤️</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Bloque del Día</label>
+            <select id="edit-task-phase" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
+              <option value="mañana">🌅 Mañana</option>
+              <option value="familiar">❤️ Tarde / Familiar</option>
+              <option value="noche">🌙 Noche</option>
+            </select>
+          </div>
+        </div>
+        <div id="edit-task-interval-preview" class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs font-mono text-sky-300 font-bold flex items-center gap-2">
+          <span>⏱️</span>
+          <span id="edit-interval-preview-text">Intervalo: --</span>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Repetición</label>
+          <select id="edit-task-recurrence" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
+            <option value="none">Solo este día</option>
+            <option value="daily">Todos los días</option>
+            <option value="weekdays">Lunes a Viernes</option>
+            <option value="weekly">Cada semana (este día)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Notas adicionales</label>
+          <input id="edit-task-note" type="text" placeholder="Opcional: detalles, links, recordatorios" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter') window.saveManualTaskEdit()">
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="window.selectEditMode('choice')" class="px-3.5 py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08]">
+            &larr; Volver
+          </button>
+          <button type="button" onclick="window.saveManualTaskEdit()" class="flex-1 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/30 active:scale-95">
+            Guardar Cambios
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2B: AI Edit View -->
+      <div id="edit-ai-view" class="hidden space-y-3.5 text-xs sm:text-sm">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll">
+          <button type="button" onclick="window.useEditAiSuggestion('Cambia la hora a las ')" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-[#39FF14]/15 text-xs text-slate-300 hover:text-[#39FF14] whitespace-nowrap border border-white/[0.08] transition-all">
+            🕒 Cambiar hora
+          </button>
+          <button type="button" onclick="window.useEditAiSuggestion('Cambia la duración a 45 minutos')" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-[#39FF14]/15 text-xs text-slate-300 hover:text-[#39FF14] whitespace-nowrap border border-white/[0.08] transition-all">
+            ⏱️ Ajustar duración
+          </button>
+          <button type="button" onclick="window.useEditAiSuggestion('Muévelo a un espacio libre hoy sin chocar con otros eventos')" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-[#39FF14]/15 text-xs text-slate-300 hover:text-[#39FF14] whitespace-nowrap border border-white/[0.08] transition-all">
+            🔄 Reubicar sin choques
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">¿Qué quieres modificar con IA?</label>
+          <input id="edit-ai-prompt" type="text" autocomplete="off" placeholder="Ej: Muévelo a las 15:00 y cambia el nombre a..." class="w-full bg-[#070912] border border-[#39FF14]/40 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-[#39FF14]" onkeydown="if(event.key==='Enter') window.submitAiTaskEdit()">
+        </div>
+
+        <div id="edit-ai-status" class="hidden p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-slate-300"></div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="window.selectEditMode('choice')" class="px-3.5 py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08]">
+            &larr; Volver
+          </button>
+          <button id="edit-ai-send-btn" type="button" onclick="window.submitAiTaskEdit()" class="flex-1 py-3 rounded-2xl bg-[#071409] hover:bg-[#0d2411] text-[#39FF14] font-black text-xs sm:text-sm border-2 border-[#39FF14] ia-btn-glow flex items-center justify-center gap-2 active:scale-95">
+            <span class="ia-badge px-1.5 py-0.5 rounded text-[10px]">IA</span>
+            <span>Aplicar con IA</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Logs & Thought History Modal -->
+  <div id="logs-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-3xl w-full p-4 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 flex flex-col max-h-[90vh] relative overflow-hidden ring-1 ring-white/10">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08] flex-shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-purple-500 flex items-center justify-center text-white text-lg font-bold">📋</div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Logs de Pensamiento de IA</h3>
+            <span class="text-xs text-cyan-400 font-mono">Sincronizado en tiempo real con Firebase Firestore</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.clearAiLogs()" title="Limpiar historial de logs" class="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1.5 border border-white/[0.06]">
+            <span>🗑️</span>
+            <span class="hidden sm:inline">Limpiar</span>
+          </button>
+          <button onclick="window.closeLogsModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] text-2xl font-bold">&times;</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-slate-300 flex-shrink-0">
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <span id="logs-count-badge" class="font-mono font-bold text-white">0 registros</span>
+          <span class="text-slate-600">&bull;</span>
+          <span id="logs-avg-time" class="font-mono text-cyan-300">Promedio: --</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>En vivo</span>
+        </div>
+      </div>
+
+      <div id="logs-list-container" class="flex-1 overflow-y-auto space-y-3 p-1 custom-scroll text-xs sm:text-sm"></div>
+
+      <div class="pt-2 border-t border-white/[0.08] flex-shrink-0">
+        <button onclick="window.closeLogsModal()" class="w-full py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-white font-bold text-xs sm:text-sm border border-white/[0.08]">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate Day Modal -->
+  <div id="duplicate-day-modal" class="fixed inset-0 z-50 bg-black/85 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl ring-1 ring-white/10">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-base">📋</div>
+          <div>
+            <h3 class="text-base font-black text-white tracking-tight">Duplicar día</h3>
+            <p class="text-xs text-slate-400">Copia los eventos de este día a otra fecha</p>
+          </div>
+        </div>
+        <button onclick="window.closeDuplicateDayModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] text-2xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block text-slate-300 mb-1.5 font-bold">Fecha de destino</label>
+          <input id="duplicate-target-date" type="date" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-sky-500 font-mono">
+        </div>
+        <p class="text-xs text-slate-400">Se copiarán los eventos no fijos como pendientes sin sobrescribir eventos existentes.</p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="window.closeDuplicateDayModal()" class="flex-1 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08]">Cancelar</button>
+        <button type="button" onclick="window.confirmDuplicateDay()" class="flex-1 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/30 active:scale-95">Copiar eventos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-app Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] bg-black/80 hidden flex items-center justify-center p-4">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.12] rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl ring-1 ring-white/10">
+      <div class="space-y-1.5">
+        <h3 id="confirm-modal-title" class="text-base font-black text-white tracking-tight">Confirmar acción</h3>
+        <p id="confirm-modal-message" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button id="confirm-modal-cancel" type="button" class="flex-1 py-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08] cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-modal-accept" type="button" class="flex-1 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modular Application Entrypoint -->
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

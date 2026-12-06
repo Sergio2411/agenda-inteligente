@@ -1,0 +1,62 @@
+[
+  {
+    "id": "1",
+    "name": "Levantarse y salir hacia la posta",
+    "duracion_min": 30,
+    "categoria": "Salud / Personal",
+    "estado": "pendiente",
+    "hora_inicio": "06:00",
+    "hora_fin": "06:30",
+    "notas": "Llevar DNI y documentos necesarios."
+  },
+  {
+    "id": "2",
+    "name": "Sacar cita en la posta médica",
+    "duracion_min": 150,
+    "categoria": "Salud",
+    "estado": "pendiente",
+    "hora_inicio": "06:30",
+    "hora_fin": "09:00",
+    "notas": "🚨 Prioridad temprana: hacer cola para obtener ficha y cita."
+  },
+  {
+    "id": "3",
+    "name": "Regreso a casa y desayuno tranquilo",
+    "duracion_min": 45,
+    "categoria": "Personal",
+    "estado": "pendiente",
+    "hora_inicio": "09:00",
+    "hora_fin": "09:45",
+    "notas": "Recuperación y desayuno tras la posta."
+  },
+  {
+    "id": "4",
+    "name": "Videos del profesor (Bloque 2: 3 horas de grabación)",
+    "duracion_min": 180,
+    "categoria": "Multimedia",
+    "estado": "pendiente",
+    "hora_inicio": "10:00",
+    "hora_fin": "13:00",
+    "notas": "Plan multidiario: avance de videos con pizarras ya preparadas."
+  },
+  {
+    "id": "5",
+    "name": "Almuerzo y descanso",
+    "duracion_min": 60,
+    "categoria": "Personal",
+    "estado": "pendiente",
+    "hora_inicio": "13:00",
+    "hora_fin": "14:00",
+    "notas": "Comida y pausa."
+  },
+  {
+    "id": "6",
+    "name": "Mathkart & Clases",
+    "duracion_min": 120,
+    "categoria": "Desarrollo / Académico",
+    "estado": "pendiente",
+    "hora_inicio": "14:30",
+    "hora_fin": "16:30",
+    "notas": "Seguimiento y mejoras técnicas."
+  }
+]

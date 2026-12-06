@@ -1,0 +1,116 @@
+:root {
+  --bg-page: #F3F8FC;
+  --bg-header: rgba(243, 248, 252, 0.94);
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #F8FBFE;
+  --bg-pill: #EFF6FF;
+  --border-card: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --accent-primary: #0284C7;
+  --ring-track: #E2E8F0;
+  --ring-fill: #0284C7;
+  --card-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --hero-shadow: 0 14px 30px -8px rgba(2, 132, 199, 0.32);
+}
+
+html.dark {
+  --bg-page: #0B1120;
+  --bg-header: rgba(11, 17, 32, 0.94);
+  --bg-card: #162033;
+  --bg-card-subtle: #111A2B;
+  --bg-pill: #1E293B;
+  --border-card: #253552;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --accent-primary: #38BDF8;
+  --ring-track: #1E293B;
+  --ring-fill: #38BDF8;
+  --card-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+  --hero-shadow: 0 14px 32px -8px rgba(2, 132, 199, 0.28);
+}
+
+* {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-card);
+  box-shadow: var(--card-shadow);
+}
+
+.hero-ocean-card {
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+  box-shadow: var(--hero-shadow);
+}
+
+.task-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease;
+}
+
+.task-card:active {
+  transform: scale(0.992);
+}
+
+.task-card.completed {
+  opacity: 0.52;
+  box-shadow: none;
+}
+
+.task-card.completed .task-text {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.custom-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.custom-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.masked-secret {
+  -webkit-text-security: disc;
+}
+
+.ia-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #39FF14;
+  background-color: #071409;
+  border: 1.5px solid #39FF14;
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.45), inset 0 0 6px rgba(57, 255, 20, 0.18);
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.75);
+  line-height: 1;
+}
+
+.ia-btn-glow {
+  border-color: rgba(57, 255, 20, 0.65) !important;
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.24);
+  transition: box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.ia-btn-glow:hover {
+  box-shadow: 0 0 18px rgba(57, 255, 20, 0.48);
+}
+

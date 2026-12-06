@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/agenda
+    // Document ID: dateId (e.g., YYYY-MM-DD)
+    // Fields:
+    //   - tasks: list (required, max 200 items) - user tasks for the date
+    //   - completed: list (required, max 200 items) - completed task IDs
+    //   - updatedAt: timestamp | string (optional, max 64 chars if string) - last update time
+    //
+    // Collection: users/{userId}/ai_logs
+    // Document ID: logId (auto-generated)
+    // Fields:
+    //   - prompt: string (required, max 20000 chars) - AI prompt text
+    //   - model: string (required, 1..100 chars) - Gemini model identifier
+    //   - status: string (required, 1..50 chars) - execution status
+    //   - created_at: string | timestamp (optional) - creation timestamp
+    //   - response: string (optional, max 50000 chars) - AI response text
+    //   - error: string (optional, max 5000 chars) - error message if failed
+    //
+    // Collection: users/{userId}/settings
+    // Document ID: settingId
+    // Fields:
+    //   - User-specific settings key-value map (max 50 keys)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate that a list is a list and enforces size limits
+    function isValidList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAgenda(data) {
+      return hasOnlyAllowedFields(['tasks', 'completed', 'updatedAt']) &&
+        hasRequiredFields(['tasks', 'completed']) &&
+        isValidList(data.tasks, 200) &&
+        isValidList(data.completed, 200) &&
+        (!('updatedAt' in data) ||
+          data.updatedAt is timestamp ||
+          (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidAiLog(data) {
+      return hasRequiredFields(['prompt', 'model', 'status']) &&
+        validStringLength('prompt', 0, 20000) &&
+        validStringLength('model', 1, 100) &&
+        validStringLength('status', 1, 50) &&
+        (!('created_at' in data) ||
+          data.created_at is timestamp ||
+          (data.created_at is string && data.created_at.size() <= 64)) &&
+        (!('error' in data) ||
+          (data.error is string && data.error.size() <= 5000)) &&
+        (!('response' in data) ||
+          (data.response is string && data.response.size() <= 50000));
+    }
+
+    function isValidSettings(data) {
+      return data is map && data.keys().size() <= 50;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // User agenda documents per date
+      match /agenda/{dateId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidAgenda(request.resource.data);
+      }
+
+      // User AI operation logs (immutable once created; read, create, delete only)
+      match /ai_logs/{logId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidAiLog(request.resource.data);
+      }
+
+      // User settings
+      match /settings/{settingId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidSettings(request.resource.data);
+      }
+    }
+
+    // Default deny all other paths (including legacy /agenda and /ai_logs)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
