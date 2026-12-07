@@ -99,6 +99,11 @@ function getCacheKey(dateStr) {
   return `agenda_tasks_${uid}_${dateStr}`;
 }
 
+function sanitizeTasksForFirestore(tasks) {
+  if (!Array.isArray(tasks)) return [];
+  return JSON.parse(JSON.stringify(tasks));
+}
+
 export function saveDateLocalCache(dateStr) {
   if (!state.currentUser) return;
   localStorage.setItem(getCacheKey(dateStr), JSON.stringify({
@@ -116,8 +121,9 @@ export async function syncToFirestore(targetDateStr = null) {
   updateCloudStatus('guardando');
   saveDateLocalCache(dateStr);
   try {
+    const cleanTasks = sanitizeTasksForFirestore(state.currentTasks);
     const payload = {
-      tasks: state.currentTasks,
+      tasks: cleanTasks,
       completed: Array.from(state.completedSet),
       updatedAt: new Date().toISOString()
     };
@@ -188,7 +194,7 @@ export function loadDateSchedule(dateStr) {
 
       const fixed = getFixedClassesForDate(state.selectedDate);
       fixed.forEach(f => {
-        if (!fetched.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
+        if (!fetched.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
           fetched.push(f);
         }
       });
@@ -249,6 +255,21 @@ export function loadWeekSchedules(weekStartDate) {
     d.setDate(weekStartDate.getDate() + i);
     const dateStr = getFormattedDate(d);
     const fixed = getFixedClassesForDate(d);
+    const recurring = getRecurringTasksForDate(d);
+    const mergeDefaults = (list) => {
+      const result = [...list];
+      fixed.forEach(f => {
+        if (!result.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
+          result.push(f);
+        }
+      });
+      recurring.forEach(r => {
+        if (!result.some(t => (t.recurrenceId && t.recurrenceId === r.recurrenceId) || String(t.id) === String(r.id))) {
+          result.push(r);
+        }
+      });
+      return result;
+    };
 
     // Load cache first
     const cached = localStorage.getItem(getCacheKey(dateStr));
@@ -256,14 +277,14 @@ export function loadWeekSchedules(weekStartDate) {
       try {
         const parsed = JSON.parse(cached);
         state.weekSchedules[dateStr] = {
-          tasks: parsed.tasks || [...fixed],
+          tasks: mergeDefaults(parsed.tasks || []),
           completedSet: new Set((parsed.completed || []).map(String))
         };
       } catch (e) {
-        state.weekSchedules[dateStr] = { tasks: [...fixed], completedSet: new Set() };
+        state.weekSchedules[dateStr] = { tasks: mergeDefaults([]), completedSet: new Set() };
       }
     } else {
-      state.weekSchedules[dateStr] = { tasks: [...fixed], completedSet: new Set() };
+      state.weekSchedules[dateStr] = { tasks: mergeDefaults([]), completedSet: new Set() };
     }
 
     const docRef = doc(db, 'users', uid, 'agenda', dateStr);
@@ -276,17 +297,12 @@ export function loadWeekSchedules(weekStartDate) {
         } else if (data.tasks_json) {
           try { fetched = JSON.parse(data.tasks_json); } catch (e) {}
         }
-        fixed.forEach(f => {
-          if (!fetched.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
-            fetched.push(f);
-          }
-        });
         state.weekSchedules[dateStr] = {
-          tasks: fetched,
+          tasks: mergeDefaults(fetched),
           completedSet: new Set((data.completed || []).map(String))
         };
       } else {
-        state.weekSchedules[dateStr] = { tasks: [...fixed], completedSet: new Set() };
+        state.weekSchedules[dateStr] = { tasks: mergeDefaults([]), completedSet: new Set() };
       }
       onWeekUpdated();
     });
@@ -307,7 +323,7 @@ export async function toggleTaskInDate(dateStr, taskId) {
     entry.completedSet.add(idStr);
   }
   const payload = {
-    tasks: entry.tasks,
+    tasks: sanitizeTasksForFirestore(entry.tasks),
     completed: Array.from(entry.completedSet),
     updatedAt: new Date().toISOString()
   };
@@ -529,7 +545,7 @@ export async function duplicateTasksToDate(targetDateStr, tasksToCopy) {
     estado: 'pendiente'
   }));
 
-  const merged = [...existingTasks, ...cloned];
+  const merged = sanitizeTasksForFirestore([...existingTasks, ...cloned]);
   await setDoc(targetRef, {
     tasks: merged,
     completed: Array.isArray(existingData.completed) ? existingData.completed : [],
@@ -537,6 +553,40 @@ export async function duplicateTasksToDate(targetDateStr, tasksToCopy) {
   }, { merge: true });
 
   return cloned.length;
+}
+
+export async function appendTasksToDate(targetDateStr, tasksToAppend) {
+  if (!state.currentUser || !targetDateStr || !Array.isArray(tasksToAppend) || tasksToAppend.length === 0) return 0;
+  const uid = state.currentUser.uid;
+  const targetRef = doc(db, 'users', uid, 'agenda', targetDateStr);
+  const snap = await getDoc(targetRef);
+  const existingData = snap.exists() ? snap.data() : {};
+  const existingTasks = Array.isArray(existingData.tasks) ? existingData.tasks : [];
+
+  const baseTs = Date.now();
+  const normalized = tasksToAppend.map((t, idx) => ({
+    ...t,
+    id: t.id || `csv_${baseTs}_${idx}`,
+    estado: t.estado || 'pendiente'
+  }));
+
+  const merged = sanitizeTasksForFirestore([...existingTasks, ...normalized]);
+  const payload = {
+    tasks: merged,
+    completed: Array.isArray(existingData.completed) ? existingData.completed : [],
+    updatedAt: new Date().toISOString()
+  };
+
+  localStorage.setItem(getCacheKey(targetDateStr), JSON.stringify({
+    tasks: merged,
+    completed: payload.completed
+  }));
+
+  await setDoc(targetRef, payload, { merge: true });
+  if (targetDateStr === getFormattedDate(new Date())) {
+    await setDoc(doc(db, 'users', uid, 'agenda', 'hoy'), payload, { merge: true });
+  }
+  return normalized.length;
 }
 
 export function initAuth(onSignedIn, onSignedOut) {

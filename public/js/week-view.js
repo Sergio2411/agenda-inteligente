@@ -281,15 +281,16 @@ export function renderWeekView({ onSelectDay, onOpenAddForDate, onEditEvent }) {
       block.style.width = `calc(${widthPct}% - 4px)`;
       block.title = `${t.hora_inicio}–${t.hora_fin || ''} ${t.name}${t.es_fija ? ' (Evento fijo)' : ''}`;
 
+      const isSystemFixed = String(t.id).startsWith('fija_clase');
       block.innerHTML = `
         <div class="w-full flex items-center justify-between gap-1">
-          <span class="text-[9px] sm:text-[10px] font-bold tabular-nums opacity-85 leading-none">${escapeHtml(t.hora_inicio || '')}</span>
-          ${!t.es_fija && onEditEvent ? `<button type="button" data-edit-ev="1" title="Modificar evento" class="opacity-80 sm:opacity-0 sm:group-hover/ev:opacity-100 px-1 py-0.5 rounded bg-black/25 hover:bg-black/45 text-white text-[9px] leading-none transition-opacity cursor-pointer">✏️</button>` : ''}
+          <span class="text-[9px] sm:text-[10px] font-bold tabular-nums opacity-85 leading-none">${t.es_fija ? '🔒 ' : ''}${escapeHtml(t.hora_inicio || '')}</span>
+          ${!isSystemFixed && onEditEvent ? `<button type="button" data-edit-ev="1" title="Modificar evento" class="opacity-80 sm:opacity-0 sm:group-hover/ev:opacity-100 px-1 py-0.5 rounded bg-black/25 hover:bg-black/45 text-white text-[9px] leading-none transition-opacity cursor-pointer">✏️</button>` : ''}
         </div>
         <div class="text-[10px] sm:text-[11px] font-semibold leading-tight whitespace-normal break-words my-0.5 w-full">${escapeHtml(t.name)}</div>
         <div class="text-[9px] sm:text-[10px] font-bold tabular-nums opacity-75 leading-none">${escapeHtml(t.hora_fin || '')}</div>
       `;
-      if (!t.es_fija && onEditEvent) {
+      if (!isSystemFixed && onEditEvent) {
         const editBtn = block.querySelector('[data-edit-ev]');
         if (editBtn) {
           editBtn.onclick = (e) => {

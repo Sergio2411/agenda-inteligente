@@ -5,7 +5,8 @@ import {
   getFormattedDate,
   getFixedClassesForDate,
   isTeachingRoutineEnabled,
-  setTeachingRoutineEnabled
+  setTeachingRoutineEnabled,
+  upsertRecurringTemplate
 } from "./state.js";
 import {
   playTapSound,
@@ -290,8 +291,11 @@ Tu misión es interpretar instrucciones en lenguaje natural para hacer operacion
 
 ${routineNote}
 
-EVENTOS FIJOS SIN CHECK:
-- Si el usuario pide agregar o marcar un evento como **fijo**, **inamovible**, **obligatorio** o **sin check**, asigna "es_fija": true en ese objeto de tarea. Las tareas con "es_fija": true no requieren marcarse como completadas y tienen el botón de completar bloqueado.
+EVENTOS FIJOS Y RECURRENTES:
+- Si el usuario pide agregar o marcar un evento como **fijo**, **bloque fijo**, **inamovible**, **obligatorio** o **sin check** (de cualquier categoría: gimnasio, trabajo, clases, familia, etc.), asigna "es_fija": true en ese objeto de tarea. Las tareas con "es_fija": true no requieren marcarse como completadas y tienen el botón de completar bloqueado.
+- Si el usuario pide que un evento (normal o fijo) se repita (ej. "todos los días", "lunes a viernes", "cada semana", o en días específicos como "lunes, miércoles y viernes"), asigna:
+  - "recurrence": "none" | "daily" | "weekdays" | "weekly" | "custom"
+  - "days_of_week": arreglo de números [0..6] donde 0=Domingo, 1=Lunes, 2=Martes, 3=Miércoles, 4=Jueves, 5=Viernes, 6=Sábado (obligatorio si recurrence es "custom").
 
 REGLA VITAL DE CONSERVACIÓN Y PLANIFICACIÓN:
 - En "updated_tasks" DEBES DEVOLVER LA LISTA COMPLETA DE TODAS LAS TAREAS DEL DÍA (${activeDateStr}).
@@ -316,9 +320,10 @@ DEBES RESPONDER EXCLUSIVAMENTE UN OBJETO JSON con esta estructura exacta:
       "hora_inicio": "HH:MM",
       "hora_fin": "HH:MM",
       "duracion_min": número,
-      "categoria": "Doméstico" | "Sistema / PC" | "Académico" | "Docencia / Fija" | "Dev" | "Multimedia" | "Personal" | "Familiar" | "Traslado",
-      "phase": "mañana" | "familiar" | "noche",
+      "categoria": "General" | "Académico" | "Familiar" | "Personal" | "Hogar" | "Doméstico" | "Dev" | "Sistema / PC" | "Multimedia" | "Salud" | "Salud / Personal" | "Traslado" | "Pareja ❤️" | "Docencia / Fija",
       "es_fija": booleano,
+      "recurrence": "none" | "daily" | "weekdays" | "weekly" | "custom",
+      "days_of_week": [1, 3, 5],
       "estado": "pendiente" | "completada",
       "notas": "string"
     }
@@ -597,7 +602,7 @@ TU MISIÓN DE REPROGRAMACIÓN INTELIGENTE:
 
       const fixed = getFixedClassesForDate(state.selectedDate);
       fixed.forEach(f => {
-        if (!state.currentTasks.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
+        if (!state.currentTasks.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
           state.currentTasks.push(f);
         }
       });
@@ -648,7 +653,7 @@ export function applySmartAutomaticReschedule() {
   let h = currentHour;
   let m = currentMin;
 
-  const domestic = state.pendingRolloverTasks.filter(t => t.categoria === 'Doméstico' || t.categoria === 'Hogar' || t.phase === 'mañana');
+  const domestic = state.pendingRolloverTasks.filter(t => t.categoria === 'Doméstico' || t.categoria === 'Hogar');
   const others = state.pendingRolloverTasks.filter(t => !domestic.includes(t));
 
   domestic.forEach(t => {
@@ -659,8 +664,7 @@ export function applySmartAutomaticReschedule() {
       ...t,
       hora_inicio: startStr,
       hora_fin: toTimeStr(endH, endM),
-      estado: 'pendiente',
-      phase: 'mañana'
+      estado: 'pendiente'
     });
     [h, m] = [endH, endM];
   });
@@ -674,7 +678,6 @@ export function applySmartAutomaticReschedule() {
       estado: "pendiente",
       hora_inicio: "12:30",
       hora_fin: "13:30",
-      phase: "familiar",
       notas: "Pausa para comer con tranquilidad"
     });
     h = 14;
@@ -693,14 +696,13 @@ export function applySmartAutomaticReschedule() {
       ...t,
       hora_inicio: startStr,
       hora_fin: toTimeStr(endH, endM),
-      estado: 'pendiente',
-      phase: h < 18 ? 'familiar' : 'noche'
+      estado: 'pendiente'
     });
     [h, m] = [endH, endM];
   });
 
   fixed.forEach(f => {
-    if (!rescheduled.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
+    if (!rescheduled.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
       rescheduled.push(f);
     }
   });
@@ -711,6 +713,42 @@ export function applySmartAutomaticReschedule() {
   syncToFirestore();
   hideRolloverBanner();
   playCheckSound();
+}
+
+function syncAiRecurringTemplates(tasks) {
+  if (!Array.isArray(tasks)) return tasks;
+  const dateStr = getFormattedDate(state.selectedDate);
+  const dayOfWeek = state.selectedDate.getDay();
+
+  return tasks.map(t => {
+    const rec = t.recurrence || 'none';
+    const rawDays = Array.isArray(t.days_of_week) ? t.days_of_week : (Array.isArray(t.daysOfWeek) ? t.daysOfWeek : []);
+    const daysOfWeek = rawDays.map(Number).filter(n => !Number.isNaN(n) && n >= 0 && n <= 6);
+    const cleaned = { ...t };
+    delete cleaned.days_of_week;
+    if (daysOfWeek.length > 0) cleaned.daysOfWeek = daysOfWeek;
+
+    if (rec !== 'none' && ['daily', 'weekdays', 'weekly', 'custom'].includes(rec)) {
+      const recurrenceId = cleaned.recurrenceId || `rec_ai_${cleaned.id || Date.now()}`;
+      cleaned.recurrenceId = recurrenceId;
+      cleaned.recurrence = rec;
+      upsertRecurringTemplate({
+        recurrenceId,
+        recurrence: rec,
+        daysOfWeek,
+        es_fija: Boolean(cleaned.es_fija),
+        startDateStr: dateStr,
+        dayOfWeek,
+        name: cleaned.name,
+        duracion_min: parseInt(cleaned.duracion_min, 10) || 30,
+        hora_inicio: cleaned.hora_inicio || '',
+        hora_fin: cleaned.hora_fin || '',
+        categoria: cleaned.categoria || 'General',
+        notas: cleaned.notas || ''
+      });
+    }
+    return cleaned;
+  });
 }
 
 export async function sendAiInstruction() {
@@ -777,14 +815,14 @@ export async function sendAiInstruction() {
       const hasPreservedExisting = state.currentTasks.some(t => incomingIds.has(String(t.id)));
 
       if (!hasPreservedExisting && state.currentTasks.length > 0 && result.updated_tasks.length < state.currentTasks.length) {
-        state.currentTasks = [...state.currentTasks, ...result.updated_tasks];
+        state.currentTasks = [...state.currentTasks, ...syncAiRecurringTemplates(result.updated_tasks)];
       } else {
-        state.currentTasks = result.updated_tasks;
+        state.currentTasks = syncAiRecurringTemplates(result.updated_tasks);
       }
 
       const fixed = getFixedClassesForDate(state.selectedDate);
       fixed.forEach(f => {
-        if (!state.currentTasks.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
+        if (!state.currentTasks.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
           state.currentTasks.push(f);
         }
       });
@@ -929,17 +967,17 @@ export async function submitAiTaskEdit() {
       const hasPreservedExisting = state.currentTasks.some(t => incomingIds.has(String(t.id)) && String(t.id) !== idStr);
 
       if (!hasPreservedExisting && state.currentTasks.length > 1 && result.updated_tasks.length <= 1) {
-        const updatedSingle = result.updated_tasks[0];
+        const updatedSingle = syncAiRecurringTemplates(result.updated_tasks)[0];
         if (updatedSingle) {
           state.currentTasks = state.currentTasks.map(t => String(t.id) === idStr ? { ...updatedSingle, id: idStr } : t);
         }
       } else {
-        state.currentTasks = result.updated_tasks;
+        state.currentTasks = syncAiRecurringTemplates(result.updated_tasks);
       }
 
       const fixed = getFixedClassesForDate(state.selectedDate);
       fixed.forEach(f => {
-        if (!state.currentTasks.some(t => t.es_fija || (t.id && String(t.id).startsWith('fija_clase')))) {
+        if (!state.currentTasks.some(t => t.id === f.id || (t.id && String(t.id).startsWith('fija_clase')))) {
           state.currentTasks.push(f);
         }
       });

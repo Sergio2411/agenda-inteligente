@@ -52,6 +52,9 @@ import {
   closeAddTaskModal,
   saveNewTask,
   updateAddTaskIntervalPreview,
+  deleteOverlappingTasksInAddModal,
+  deleteOlderOverlappingTasksInTimeline,
+  toggleCustomDays,
   openEditEventModal,
   closeEditEventModal,
   selectEditMode,
@@ -83,6 +86,16 @@ import {
   openSettingsModal,
   closeSettingsModal
 } from "./ai.js";
+import {
+  openCsvImportModal,
+  closeCsvImportModal,
+  copyDemoCsv,
+  useDemoCsvInInput,
+  downloadDemoCsv,
+  handleCsvFileUpload,
+  previewCsvImport,
+  executeCsvImport
+} from "./csv-import.js";
 
 // Wire Firebase hooks
 registerFirebaseHooks({
@@ -250,6 +263,9 @@ Object.assign(window, {
   closeAddTaskModal,
   saveNewTask,
   updateAddTaskIntervalPreview,
+  deleteOverlappingTasksInAddModal,
+  deleteOlderOverlappingTasksInTimeline,
+  toggleCustomDays,
   openEditEventModal,
   closeEditEventModal,
   selectEditMode,
@@ -280,7 +296,15 @@ Object.assign(window, {
   handleAuthSubmit,
   handleGoogleLogin,
   handleForgotPassword,
-  handleLogout
+  handleLogout,
+  openCsvImportModal,
+  closeCsvImportModal,
+  copyDemoCsv,
+  useDemoCsvInInput,
+  downloadDemoCsv,
+  handleCsvFileUpload,
+  previewCsvImport,
+  executeCsvImport
 });
 
 // Boot application
@@ -297,6 +321,7 @@ window.addEventListener('DOMContentLoaded', () => {
     'add-modal',
     'edit-event-modal',
     'duplicate-day-modal',
+    'csv-import-modal',
     'logs-modal',
     'confirm-modal'
   ]);

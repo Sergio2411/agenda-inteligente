@@ -171,6 +171,11 @@
             </button>
           </div>
 
+          <button onclick="window.openCsvImportModal()" title="Importar horarios desde CSV" class="px-2.5 sm:px-3 py-2 rounded-xl surface-card text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer hover:opacity-80 flex-shrink-0" style="color: var(--text-primary);">
+            <span>📥</span>
+            <span class="hidden sm:inline">CSV</span>
+          </button>
+
           <button onclick="window.openAddTaskModal()" title="Nueva Tarea" class="px-3 sm:px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm cursor-pointer flex-shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
             <span class="hidden sm:inline">Nueva</span>
@@ -487,21 +492,49 @@
 
   <!-- Add Task Modal -->
   <div id="add-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 relative overflow-hidden ring-1 ring-white/10">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-indigo-950/60 relative overflow-hidden ring-1 ring-white/10 max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-lg">➕</div>
-          <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Añadir Nueva Tarea</h3>
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Añadir Nuevo Evento</h3>
         </div>
         <button onclick="window.closeAddTaskModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold">&times;</button>
       </div>
 
       <div class="space-y-3.5 text-xs sm:text-sm">
         <div>
-          <label class="block text-slate-300 mb-1.5 font-bold">Nombre de la tarea</label>
-          <input id="new-task-name" type="text" placeholder="Ej: Llamada de seguimiento" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') window.saveNewTask()">
+          <label class="block text-slate-300 mb-1.5 font-bold">Nombre del evento</label>
+          <input id="new-task-name" type="text" placeholder="Ej: Clases de cálculo, Almuerzo familiar..." class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') window.saveNewTask()">
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Tipo de evento</label>
+            <select id="new-task-type" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+              <option value="normal">✅ Normal (con check)</option>
+              <option value="fixed">🔒 Bloque Fijo (inamovible)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Categoría</label>
+            <select id="new-task-category" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+              <option value="General">📌 General</option>
+              <option value="Académico">📝 Académico</option>
+              <option value="Familiar">🍲 Familiar</option>
+              <option value="Personal">✨ Personal</option>
+              <option value="Hogar">🏡 Hogar</option>
+              <option value="Doméstico">🧹 Doméstico</option>
+              <option value="Dev">⚡ Dev</option>
+              <option value="Sistema / PC">💻 Sistema / PC</option>
+              <option value="Multimedia">🎬 Multimedia</option>
+              <option value="Salud">🩺 Salud</option>
+              <option value="Salud / Personal">❤️ Salud / Personal</option>
+              <option value="Traslado">🚶 Traslado</option>
+              <option value="Pareja ❤️">💖 Pareja ❤️</option>
+              <option value="Docencia / Fija">🔒 Docencia / Fija</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-slate-300 mb-1.5 font-bold">Hora inicio</label>
             <input id="new-task-start" type="time" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-mono" oninput="window.updateAddTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveNewTask()">
@@ -510,27 +543,36 @@
             <label class="block text-slate-300 mb-1.5 font-bold">Duración (min)</label>
             <input id="new-task-dur" type="number" value="30" min="1" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-mono" oninput="window.updateAddTaskIntervalPreview()" onkeydown="if(event.key==='Enter') window.saveNewTask()">
           </div>
-          <div>
-            <label class="block text-slate-300 mb-1.5 font-bold">Bloque del Día</label>
-            <select id="new-task-phase" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
-              <option value="mañana">🌅 Mañana</option>
-              <option value="familiar">❤️ Tarde / Familiar</option>
-              <option value="noche">🌙 Noche</option>
-            </select>
-          </div>
         </div>
         <div id="new-task-interval-preview" class="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-xs font-mono text-indigo-300 font-bold flex items-center gap-2">
           <span>⏱️</span>
           <span id="interval-preview-text">Intervalo: calculando...</span>
         </div>
+        <div id="new-task-overlap-container" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2.5">
+          <div class="text-xs font-bold text-amber-300">⚠️ Eventos anteriores que se traslapan:</div>
+          <ul id="new-task-overlap-list" class="space-y-1.5 text-xs"></ul>
+          <button type="button" id="delete-overlapping-btn" onclick="window.deleteOverlappingTasksInAddModal()" class="w-full py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-xs transition-all active:scale-95 cursor-pointer">
+            🗑️ Eliminar los eventos antiguos traslapados
+          </button>
+        </div>
         <div>
-          <label class="block text-slate-300 mb-1.5 font-bold">Repetición</label>
-          <select id="new-task-recurrence" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
+          <label class="block text-slate-300 mb-1.5 font-bold">Repetición / Días</label>
+          <select id="new-task-recurrence" onchange="window.toggleCustomDays('new')" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-indigo-500 font-medium">
             <option value="none">Solo este día</option>
             <option value="daily">Todos los días</option>
             <option value="weekdays">Lunes a Viernes</option>
             <option value="weekly">Cada semana (este día)</option>
+            <option value="custom">Días específicos...</option>
           </select>
+          <div id="new-task-days-container" class="hidden mt-2.5 p-2.5 rounded-xl bg-[#070912] border border-white/[0.08] flex flex-wrap gap-1.5">
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="1" class="accent-indigo-500"> Lun</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="2" class="accent-indigo-500"> Mar</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="3" class="accent-indigo-500"> Mié</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="4" class="accent-indigo-500"> Jue</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="5" class="accent-indigo-500"> Vie</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="6" class="accent-indigo-500"> Sáb</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="new-task-day" value="0" class="accent-indigo-500"> Dom</label>
+          </div>
         </div>
         <div>
           <label class="block text-slate-300 mb-1.5 font-bold">Notas adicionales</label>
@@ -543,7 +585,7 @@
           Cancelar
         </button>
         <button onclick="window.saveNewTask()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/35 active:scale-95">
-          Guardar Tarea
+          Guardar Evento
         </button>
       </div>
     </div>
@@ -605,6 +647,13 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
+            <label class="block text-slate-300 mb-1.5 font-bold">Tipo de evento</label>
+            <select id="edit-task-type" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
+              <option value="normal">✅ Normal (con check)</option>
+              <option value="fixed">🔒 Bloque Fijo (inamovible)</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-slate-300 mb-1.5 font-bold">Categoría</label>
             <select id="edit-task-category" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
               <option value="General">📌 General</option>
@@ -620,14 +669,7 @@
               <option value="Salud / Personal">❤️ Salud / Personal</option>
               <option value="Traslado">🚶 Traslado</option>
               <option value="Pareja ❤️">💖 Pareja ❤️</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-300 mb-1.5 font-bold">Bloque del Día</label>
-            <select id="edit-task-phase" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
-              <option value="mañana">🌅 Mañana</option>
-              <option value="familiar">❤️ Tarde / Familiar</option>
-              <option value="noche">🌙 Noche</option>
+              <option value="Docencia / Fija">🔒 Docencia / Fija</option>
             </select>
           </div>
         </div>
@@ -636,13 +678,23 @@
           <span id="edit-interval-preview-text">Intervalo: --</span>
         </div>
         <div>
-          <label class="block text-slate-300 mb-1.5 font-bold">Repetición</label>
-          <select id="edit-task-recurrence" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
+          <label class="block text-slate-300 mb-1.5 font-bold">Repetición / Días</label>
+          <select id="edit-task-recurrence" onchange="window.toggleCustomDays('edit')" class="w-full bg-[#070912] border border-white/[0.12] rounded-xl px-2.5 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 font-medium">
             <option value="none">Solo este día</option>
             <option value="daily">Todos los días</option>
             <option value="weekdays">Lunes a Viernes</option>
             <option value="weekly">Cada semana (este día)</option>
+            <option value="custom">Días específicos...</option>
           </select>
+          <div id="edit-task-days-container" class="hidden mt-2.5 p-2.5 rounded-xl bg-[#070912] border border-white/[0.08] flex flex-wrap gap-1.5">
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="1" class="accent-sky-500"> Lun</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="2" class="accent-sky-500"> Mar</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="3" class="accent-sky-500"> Mié</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="4" class="accent-sky-500"> Jue</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="5" class="accent-sky-500"> Vie</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="6" class="accent-sky-500"> Sáb</label>
+            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] text-slate-200 cursor-pointer text-xs font-semibold"><input type="checkbox" name="edit-task-day" value="0" class="accent-sky-500"> Dom</label>
+          </div>
         </div>
         <div>
           <label class="block text-slate-300 mb-1.5 font-bold">Notas adicionales</label>
@@ -757,6 +809,74 @@
       <div class="flex gap-2.5 pt-1">
         <button type="button" onclick="window.closeDuplicateDayModal()" class="flex-1 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08]">Cancelar</button>
         <button type="button" onclick="window.confirmDuplicateDay()" class="flex-1 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/30 active:scale-95">Copiar eventos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Bulk Import Modal -->
+  <div id="csv-import-modal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0c0f1c]/95 border border-white/[0.1] rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl shadow-sky-950/60 relative overflow-hidden ring-1 ring-white/10 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-lg">📥</div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Importar Horarios desde CSV</h3>
+            <p class="text-xs text-slate-400">Carga eventos normales, recurrentes y bloques fijos de forma masiva.</p>
+          </div>
+        </div>
+        <button onclick="window.closeCsvImportModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all text-2xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <!-- Demo section -->
+        <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sky-300 text-xs">📄 Formato y Demo CSV</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.copyDemoCsv()" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 text-xs font-bold border border-white/[0.08] cursor-pointer">
+                📋 Copiar demo
+              </button>
+              <button type="button" onclick="window.useDemoCsvInInput()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-bold border border-indigo-500/30 cursor-pointer">
+                ✨ Usar demo
+              </button>
+              <button type="button" onclick="window.downloadDemoCsv()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold border border-sky-500/30 cursor-pointer">
+                ⬇️ Descargar .csv
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Columnas: <code class="text-sky-300">nombre,tipo,fecha,hora_inicio,hora_fin,duracion_min,categoria,repeticion,dias,notas</code>.<br>
+            <strong class="text-slate-300">tipo:</strong> <code>normal</code> o <code>fijo</code> &bull;
+            <strong class="text-slate-300">repeticion:</strong> <code>none</code>, <code>daily</code>, <code>weekdays</code>, <code>weekly</code>, <code>custom</code> &bull;
+            <strong class="text-slate-300">dias:</strong> ej. <code>lun,mie,vie</code> o <code>1,3,5</code> (1=Lun..7/0=Dom).
+          </p>
+          <pre id="csv-demo-preview" class="p-2.5 rounded-xl bg-[#070912] border border-white/[0.08] text-[11px] text-emerald-300 font-mono overflow-x-auto custom-scroll leading-relaxed"></pre>
+        </div>
+
+        <!-- File upload + Text input -->
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold text-xs">Opción 1: Subir archivo .csv</label>
+            <input id="csv-file-input" type="file" accept=".csv,text/csv" onchange="window.handleCsvFileUpload(event)"
+                   class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30 cursor-pointer bg-[#070912] border border-white/[0.12] rounded-xl p-1.5">
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1.5 font-bold text-xs">Opción 2: Pegar texto CSV</label>
+            <textarea id="csv-text-input" rows="5" oninput="window.previewCsvImport()" placeholder="Pega aquí tus filas CSV..."
+                      class="w-full bg-[#070912] border border-white/[0.12] rounded-xl p-3 text-white placeholder-slate-500 text-xs font-mono focus:outline-none focus:border-sky-500 custom-scroll"></textarea>
+          </div>
+        </div>
+
+        <div id="csv-preview-box" class="hidden p-3 rounded-xl bg-[#070912] border border-white/[0.1] text-xs space-y-1.5"></div>
+      </div>
+
+      <div class="pt-2 flex gap-2.5">
+        <button type="button" onclick="window.closeCsvImportModal()" class="flex-1 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 font-bold text-xs sm:text-sm border border-white/[0.08] cursor-pointer">
+          Cancelar
+        </button>
+        <button id="csv-import-submit-btn" type="button" onclick="window.executeCsvImport()" class="flex-1 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/30 active:scale-95 cursor-pointer">
+          Importar Eventos
+        </button>
       </div>
     </div>
   </div>

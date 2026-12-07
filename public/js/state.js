@@ -131,19 +131,29 @@ export function getRecurringTasksForDate(dateObj) {
       if (tpl.recurrence === 'daily') return true;
       if (tpl.recurrence === 'weekdays') return dayOfWeek >= 1 && dayOfWeek <= 5;
       if (tpl.recurrence === 'weekly') return dayOfWeek === tpl.dayOfWeek;
+      if (tpl.recurrence === 'custom') {
+        const days = Array.isArray(tpl.daysOfWeek) ? tpl.daysOfWeek : [];
+        return days.includes(dayOfWeek);
+      }
       return false;
     })
-    .map(tpl => ({
-      id: `${tpl.recurrenceId}_${dateStr}`,
-      recurrenceId: tpl.recurrenceId,
-      recurrence: tpl.recurrence,
-      name: tpl.name,
-      duracion_min: tpl.duracion_min,
-      hora_inicio: tpl.hora_inicio,
-      hora_fin: tpl.hora_fin,
-      categoria: tpl.categoria,
-      phase: tpl.phase,
-      notas: tpl.notas,
-      estado: 'pendiente'
-    }));
+    .map(tpl => {
+      const task = {
+        id: `${tpl.recurrenceId}_${dateStr}`,
+        recurrenceId: tpl.recurrenceId,
+        recurrence: tpl.recurrence,
+        es_fija: Boolean(tpl.es_fija),
+        name: tpl.name,
+        duracion_min: tpl.duracion_min,
+        hora_inicio: tpl.hora_inicio,
+        hora_fin: tpl.hora_fin,
+        categoria: tpl.categoria,
+        notas: tpl.notas,
+        estado: 'pendiente'
+      };
+      if (Array.isArray(tpl.daysOfWeek) && tpl.daysOfWeek.length > 0) {
+        task.daysOfWeek = tpl.daysOfWeek;
+      }
+      return task;
+    });
 }
